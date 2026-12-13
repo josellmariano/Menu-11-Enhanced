@@ -116,6 +116,16 @@ FocusScope {
     ListModel { id: entries }
     ListModel { id: cats }
 
+    // Thin divider between the categories and their apps
+    Rectangle {
+        visible: catList.visible
+        width: 1
+        anchors { top: catList.top; bottom: catList.bottom
+                  topMargin: Kirigami.Units.smallSpacing; bottomMargin: Kirigami.Units.smallSpacing }
+        x: catList.x + catList.width + (Kirigami.Units.largeSpacing - width) / 2
+        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.10)
+    }
+
     // Categories pane (left), shown in Categories mode
     ListView {
         id: catList
@@ -249,7 +259,7 @@ FocusScope {
         anchors { left: appSection.byCategory ? catList.right : parent.left; right: parent.right
                   top: header.bottom; bottom: parent.bottom
                   topMargin: Kirigami.Units.smallSpacing
-                  leftMargin: appSection.byCategory ? Kirigami.Units.smallSpacing : appSection.pad
+                  leftMargin: appSection.byCategory ? Kirigami.Units.largeSpacing : appSection.pad
                   rightMargin: appSection.pad; bottomMargin: appSection.pad }
         clip: true
         focus: true
