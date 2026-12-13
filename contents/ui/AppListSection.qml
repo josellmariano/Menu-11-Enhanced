@@ -140,17 +140,20 @@ FocusScope {
             readonly property bool selected: appSection.selectedCat === catItem.cat
             property bool hovered: false
 
+            // Open category: clear filled pill with an outline; hover: faint fill
             Rectangle {
                 anchors.fill: parent
                 radius: Kirigami.Units.cornerRadius * 2
                 color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b,
-                               catItem.selected ? 0.22 : (catItem.hovered || (catList.activeFocus && catItem.ListView.isCurrentItem) ? 0.10 : 0))
+                               catItem.selected ? 0.32 : (catItem.hovered || (catList.activeFocus && catItem.ListView.isCurrentItem) ? 0.10 : 0))
+                border.width: catItem.selected ? 1 : 0
+                border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.6)
                 Behavior on color { ColorAnimation { duration: 90 } }
             }
             // Accent bar marking the open category
             Rectangle {
-                width: 3
-                height: parent.height * 0.5
+                width: 4
+                height: parent.height * 0.6
                 radius: width / 2
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                 color: Kirigami.Theme.highlightColor
@@ -169,6 +172,8 @@ FocusScope {
                     text: catItem.name
                     elide: Text.ElideRight
                     font.weight: catItem.selected ? Font.DemiBold : Font.Normal
+                    // Unselected categories a little quieter, so the open one stands out
+                    opacity: catItem.selected || catItem.hovered ? 1 : 0.72
                 }
             }
             MouseArea {
