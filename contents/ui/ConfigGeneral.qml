@@ -58,6 +58,7 @@ KCM.SimpleKCM {
     property alias cfg_displayPosition: displayPosition.currentIndex
     property alias cfg_showRecentDocuments: showRecentDocuments.checked
     property alias cfg_showDescriptions: showDescriptions.checked
+    property alias cfg_backgroundOpacity: backgroundOpacity.value
 
     Kirigami.FormLayout {
         anchors.left: parent.left
@@ -191,6 +192,20 @@ KCM.SimpleKCM {
             text: i18n("Enable")
         }
 
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Background:")
+            Layout.fillWidth: true
+            Label { text: i18n("Glass") }
+            Slider {
+                id: backgroundOpacity
+                Layout.fillWidth: true
+                from: 0
+                to: 100
+                stepSize: 5
+            }
+            Label { text: i18n("Solid") }
+        }
 
         ComboBox {
 

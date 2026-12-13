@@ -33,7 +33,11 @@ import org.kde.plasma.plasma5support as Plasma5Support
 
 PlasmaCore.Dialog {
     id: root
-    backgroundHints: PlasmaCore.Types.SolidBackground | PlasmaCore.Types.ConfigurableBackground
+    // Fully solid uses the theme's popup background. Below that we draw our own (glassTint),
+    // because most Plasma styles draw popups opaque, so theme translucency can't be relied on.
+    readonly property real backgroundOpacity: Plasmoid.configuration.backgroundOpacity / 100
+    readonly property bool customBackground: backgroundOpacity < 1
+    backgroundHints: customBackground ? PlasmaCore.Dialog.NoBackground : PlasmaCore.Dialog.StandardBackground
     objectName: "popupWindow"
     flags: Qt.WindowStaysOnTopHint
     location: {
@@ -205,6 +209,18 @@ PlasmaCore.Dialog {
         Layout.maximumWidth: menuWidth
         Layout.minimumHeight: menuHeight
         Layout.maximumHeight: menuHeight
+
+        // Our own see-through background, used when the Background slider is below Solid
+        Rectangle {
+            id: glassTint
+            z: -1
+            visible: root.customBackground
+            anchors.fill: parent
+            radius: Kirigami.Units.cornerRadius * 3
+            color: root.colorWithAlpha(Kirigami.Theme.backgroundColor, root.backgroundOpacity)
+            border.width: 1
+            border.color: root.colorWithAlpha(Kirigami.Theme.textColor, 0.12)
+        }
 
         focus: true
         onFocusChanged: searchField.focus = true
