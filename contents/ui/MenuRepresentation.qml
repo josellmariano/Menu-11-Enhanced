@@ -473,19 +473,15 @@ PlasmaCore.Dialog {
                     id: topRow
                     width: parent.width
                     height: butttonActionAllApps.implicitHeight
-                    Kirigami.Icon {
-                        source: 'bookmarks'
-                        implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                        implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                        opacity: 0.7
-                    }
 
                     PlasmaExtras.Heading {
                         id: headLabelFavorites
-                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.8)
+                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.7)
                         level: 5
+                        font.letterSpacing: 0.3
+                        Layout.leftMargin: Kirigami.Units.smallSpacing
                         text: i18n("Pinned")
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
                     }
 
                     Item {
@@ -542,19 +538,14 @@ PlasmaCore.Dialog {
                     width: parent.width
                     height: butttonActionAllApps.implicitHeight
 
-                    Kirigami.Icon {
-                        source: 'tag-recents'
-                        implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                        implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                        opacity: 0.7
-                    }
 
                     PlasmaExtras.Heading {
-                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.8)
+                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.7)
                         level: 5
-                        text: i18n("Recent documents")
+                        font.letterSpacing: 0.3
                         Layout.leftMargin: Kirigami.Units.smallSpacing
-                        font.weight: Font.Bold
+                        text: i18n("Recent documents")
+                        font.weight: Font.DemiBold
                     }
 
                     Item {
@@ -625,19 +616,14 @@ PlasmaCore.Dialog {
                     width: parent.width
                     height: butttonActionAllApps.implicitHeight
 
-                    Kirigami.Icon {
-                        source: 'view-grid'
-                        implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                        implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                        opacity: 0.7
-                    }
 
                     PlasmaExtras.Heading {
-                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.8)
+                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.7)
                         level: 5
-                        text: i18n("All apps")
+                        font.letterSpacing: 0.3
                         Layout.leftMargin: Kirigami.Units.smallSpacing
-                        font.weight: Font.Bold
+                        text: i18n("All apps")
+                        font.weight: Font.DemiBold
                     }
 
                     Item {
