@@ -72,6 +72,9 @@ Item {
 
         animated: false
 
+        scale: item.GridView.isCurrentItem ? 1.08 : 1.0
+        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
         source: model.decoration
     }
 

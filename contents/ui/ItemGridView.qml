@@ -310,10 +310,49 @@ FocusScope {
                 boundsBehavior: Flickable.StopAtBounds
 
                 delegate: (itemColumns == 1 && !forceListDelegate) ? aItemGridDelegate :  aItemGridDelegate2
-                highlight:  Rectangle { color: Qt.rgba(0.9, 0.9, 0.9, 0.1); radius: 6 }
+                // Our own hover highlight. GridView deletes and rebuilds its built-in highlight
+                // whenever no icon is current (e.g. between icons), so it can never glide.
+                Rectangle {
+                    id: hl
+                    z: 0
+                    // Positioned by hand: appear in place when hovering starts, glide only between icons
+                    property Item target: gridView.currentItem
+                    property bool hadTarget: false
+                    property bool glide: false
+                    width: gridView.cellWidth
+                    height: gridView.cellHeight
+                    // Crossing the gap between icons briefly hovers nothing; keep the highlight
+                    // for a moment so it glides to the next icon instead of resetting.
+                    opacity: (target || graceTimer.running) ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 100 } }
+                    Timer {
+                        id: graceTimer
+                        interval: 160
+                        onTriggered: hl.hadTarget = false
+                    }
+                    Behavior on x { enabled: hl.glide; NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: hl.glide; NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                    function follow(animate) {
+                        if (!target) { if (hadTarget) graceTimer.restart(); return; }
+                        graceTimer.stop();
+                        glide = animate && hadTarget;
+                        x = target.x;
+                        y = target.y;
+                        hadTarget = true;
+                    }
+                    onTargetChanged: follow(true)
+                    Connections {
+                        target: hl.target
+                        function onXChanged() { hl.follow(false) }
+                        function onYChanged() { hl.follow(false) }
+                    }
+                    radius: Kirigami.Units.cornerRadius * 2
+                    color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
+                    border.width: 1
+                    border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.35)
+                }
 
-                highlightFollowsCurrentItem: true
-                highlightMoveDuration: 0
+                highlightFollowsCurrentItem: false
 
                 onCurrentIndexChanged: {
                     if (currentIndex !== -1) {

@@ -33,11 +33,27 @@ import org.kde.plasma.plasma5support as Plasma5Support
 
 PlasmaCore.Dialog {
     id: root
-    // Fully solid uses the theme's popup background. Below that we draw our own (glassTint),
-    // because most Plasma styles draw popups opaque, so theme translucency can't be relied on.
+    // Glass: the standard popup background already asks KWin to blur what's behind it, but most
+    // Plasma styles paint it opaque. So we fade the theme's own background item, which keeps the
+    // blur and the shadow. If that item can't be found, we fall back to drawing our own (glassTint).
     readonly property real backgroundOpacity: Plasmoid.configuration.backgroundOpacity / 100
-    readonly property bool customBackground: backgroundOpacity < 1
+    property bool themeBackgroundFound: false
+    readonly property bool customBackground: backgroundOpacity < 1 && !themeBackgroundFound
     backgroundHints: customBackground ? PlasmaCore.Dialog.NoBackground : PlasmaCore.Dialog.StandardBackground
+
+    function applyGlass() {
+        var found = false;
+        var kids = root.contentItem ? root.contentItem.children : [];
+        for (var i = 0; i < kids.length; i++) {
+            var k = kids[i];
+            if (k === rootItem) continue;
+            if (rootItem.parent === k) continue; // never fade the menu itself
+            k.opacity = backgroundOpacity;
+            found = true;
+        }
+        themeBackgroundFound = found;
+    }
+    onBackgroundOpacityChanged: applyGlass()
     objectName: "popupWindow"
     flags: Qt.WindowStaysOnTopHint
     location: {
@@ -103,6 +119,8 @@ PlasmaCore.Dialog {
     }
     onVisibleChanged: {
         if (visible) {
+            applyGlass();
+            openAnimation.restart();
             var pos = popupPosition(width, height);
             x = pos.x;
             y = pos.y;
@@ -210,6 +228,14 @@ PlasmaCore.Dialog {
         Layout.minimumHeight: menuHeight
         Layout.maximumHeight: menuHeight
 
+        transform: Translate { id: openShift }
+
+        ParallelAnimation {
+            id: openAnimation
+            NumberAnimation { target: rootItem; property: "opacity"; from: 0; to: 1; duration: 160; easing.type: Easing.OutCubic }
+            NumberAnimation { target: openShift; property: "y"; from: Kirigami.Units.gridUnit / 2; to: 0; duration: 200; easing.type: Easing.OutCubic }
+        }
+
         // Our own see-through background, used when the Background slider is below Solid
         Rectangle {
             id: glassTint
@@ -279,10 +305,12 @@ PlasmaCore.Dialog {
             font.pointSize: Kirigami.Theme.defaultFont.pointSize
 
             background: Rectangle {
-                color: Kirigami.Theme.backgroundColor
-                radius: 20
-                border.width: 1
-                border.color: colorWithAlpha(Kirigami.Theme.textColor, 0.05)
+                color: colorWithAlpha(Kirigami.Theme.textColor, searchField.activeFocus ? 0.09 : 0.06)
+                radius: height / 2
+                border.width: searchField.activeFocus ? 2 : 1
+                border.color: searchField.activeFocus ? colorWithAlpha(Kirigami.Theme.highlightColor, 0.8)
+                                                      : colorWithAlpha(Kirigami.Theme.textColor, 0.10)
+                Behavior on border.color { ColorAnimation { duration: 120 } }
             }
 
             onTextChanged: runnerModel.query = text
@@ -449,6 +477,7 @@ PlasmaCore.Dialog {
                         source: 'bookmarks'
                         implicitHeight: Kirigami.Units.iconSizes.smallMedium
                         implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                        opacity: 0.7
                     }
 
                     PlasmaExtras.Heading {
@@ -517,6 +546,7 @@ PlasmaCore.Dialog {
                         source: 'tag-recents'
                         implicitHeight: Kirigami.Units.iconSizes.smallMedium
                         implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                        opacity: 0.7
                     }
 
                     PlasmaExtras.Heading {
@@ -599,6 +629,7 @@ PlasmaCore.Dialog {
                         source: 'view-grid'
                         implicitHeight: Kirigami.Units.iconSizes.smallMedium
                         implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                        opacity: 0.7
                     }
 
                     PlasmaExtras.Heading {
