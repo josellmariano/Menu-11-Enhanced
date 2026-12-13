@@ -28,7 +28,12 @@ Item {
     property url url: model.url !== undefined ? model.url : ""
     property variant icon: model.decoration !== undefined ? model.decoration : ""
     property var m: model
-    property bool hasActionList: ((model.favoriteId !== null)
+    // Folder in the pinned grid (null for normal apps and in other grids)
+    property var folder: (item.GridView.view && item.GridView.view.model === kicker.globalFavorites)
+                         ? kicker.folderFor(favoriteId) : null
+    // Another icon is being dragged onto this one
+    readonly property bool mergeHot: typeof itemGrid !== "undefined" && itemGrid.mergeTarget === itemIndex
+    property bool hasActionList: !folder && ((model.favoriteId !== null)
                                   || (("hasActionList" in model) && (model.hasActionList === true)))
 
     property int itemColumns
@@ -72,10 +77,44 @@ Item {
 
         animated: false
 
-        scale: item.GridView.isCurrentItem ? 1.08 : 1.0
+        source: model.decoration
+        visible: !item.folder
+        scale: item.mergeHot ? 1.2 : (item.GridView.isCurrentItem ? 1.08 : 1.0)
+        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    }
+
+    // Folder tile: rounded square with up to four of its apps
+    Rectangle {
+        id: folderTile
+        visible: !!item.folder || item.mergeHot
+        x: icon.x - (width - icon.width) / 2
+        y: icon.y - (height - icon.height) / 2
+        width: iconSize * 1.15
+        height: width
+        radius: width * 0.28
+        z: item.folder ? 0 : -1
+        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, item.folder ? 0.12 : 0.08)
+        border.width: item.mergeHot ? 2 : 1
+        border.color: item.mergeHot ? Kirigami.Theme.highlightColor
+                                    : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+        scale: item.mergeHot ? 1.2 : (item.GridView.isCurrentItem ? 1.08 : 1.0)
         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
-        source: model.decoration
+        Grid {
+            visible: !!item.folder
+            anchors.centerIn: parent
+            columns: 2
+            spacing: folderTile.width * 0.06
+            Repeater {
+                model: item.folder ? item.folder.apps.slice(0, 4) : []
+                delegate: Kirigami.Icon {
+                    required property var modelData
+                    width: folderTile.width * 0.36
+                    height: width
+                    source: { var o = kicker.appInfo(modelData); return o ? o.icon : "application-x-executable"; }
+                }
+            }
+        }
     }
 
     PlasmaComponents3.Label {
@@ -101,7 +140,7 @@ Item {
         color: Kirigami.Theme.textColor
 
         font.pointSize: Kirigami.Theme.defaultFont.pointSize //+ 0.5
-        text: ("name" in model ? model.name : model.display)
+        text: item.folder ? item.folder.name : ("name" in model ? model.name : model.display)
         textFormat: Text.PlainText
     }
 
@@ -122,6 +161,9 @@ Item {
                         if (event.key === Qt.Key_Menu && hasActionList) {
                             event.accepted = true;
                             openActionMenu(item);
+                        } else if ((event.key === Qt.Key_Enter || event.key === Qt.Key_Return) && item.folder) {
+                            event.accepted = true;
+                            root.openFolder(favoriteId);
                         } else if ((event.key === Qt.Key_Enter || event.key === Qt.Key_Return)) {
                             event.accepted = true;
 

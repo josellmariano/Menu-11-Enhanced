@@ -115,14 +115,15 @@ FocusScope {
         model: cats
         boundsBehavior: Flickable.StopAtBounds
         highlightMoveDuration: 0
-        PC3.ScrollBar.vertical: PC3.ScrollBar { }
+        PC3.ScrollBar.vertical: PC3.ScrollBar { id: catBar }
 
         delegate: Item {
             id: catItem
             required property int index
             required property string name
             required property int cat
-            width: ListView.view.width - Kirigami.Units.smallSpacing
+            // Leave room for the scrollbar so it doesn't sit on top of the rows
+            width: ListView.view.width - (catBar.visible ? catBar.width + Kirigami.Units.smallSpacing : 0)
             height: Kirigami.Units.gridUnit * 2
             readonly property bool selected: appSection.selectedCat === catItem.cat
             property bool hovered: false
@@ -237,7 +238,7 @@ FocusScope {
         highlightMoveDuration: 0
         keyNavigationWraps: false
 
-        PC3.ScrollBar.vertical: PC3.ScrollBar { }
+        PC3.ScrollBar.vertical: PC3.ScrollBar { id: appBar }
 
         section.property: appSection.byCategory ? "" : "group"
         section.criteria: ViewSection.FullString
@@ -260,7 +261,7 @@ FocusScope {
             required property int cat
             required property int row
 
-            width: ListView.view.width - Kirigami.Units.smallSpacing
+            width: ListView.view.width - (appBar.visible ? appBar.width + Kirigami.Units.smallSpacing : 0)
             height: Kirigami.Units.gridUnit * 2
 
             readonly property bool active: ListView.isCurrentItem

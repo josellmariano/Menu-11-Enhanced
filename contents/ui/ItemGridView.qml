@@ -28,6 +28,9 @@ FocusScope {
     property int reorderTarget: -1
     // Live reorder preview: icons slide visually while dragging; the saved order changes once, on drop
     property bool liveReorder: false
+    // Folders: dropping onto the middle of another icon groups them (pinned grid only)
+    property bool allowFolders: false
+    property int mergeTarget: -1
     readonly property int gridColumns: Math.max(1, Math.floor(gridView.width / gridView.cellWidth))
     readonly property int dragFrom: (kicker.dragSource && kicker.dragSource.parent === gridView.contentItem)
                                     ? kicker.dragSource.itemIndex : -1
@@ -39,6 +42,11 @@ FocusScope {
         if (s < t && i > s && i <= t) return i - 1;
         if (s > t && i >= t && i < s) return i + 1;
         return i;
+    }
+    // Which icon is currently shown in slot `v` of the reorder preview
+    function shownAt(v) {
+        for (var i = 0; i < count; i++) if (previewIndex(i) === v) return i;
+        return v;
     }
     function previewDx(i) { var v = previewIndex(i); return ((v % gridColumns) - (i % gridColumns)) * gridView.cellWidth; }
     function previewDy(i) { var v = previewIndex(i); return (Math.floor(v / gridColumns) - Math.floor(i / gridColumns)) * gridView.cellHeight; }
@@ -141,10 +149,29 @@ FocusScope {
 
                                if (item) {
                                    if (kicker.dragSource.parent === gridView.contentItem) {
-                                       // Only highlight the target; moving the model on every
-                                       // mouse move rewrites saved favorites and is very slow.
-                                       itemGrid.liveReorder = true;
-                                       itemGrid.reorderTarget = item.itemIndex;
+                                       // Middle of another icon = make/extend a folder; elsewhere = reorder.
+                                       // (Reorder only previews; the saved order changes once, on drop.)
+                                       var fx = (cPos.x - item.x) / item.width;
+                                       var fy = (cPos.y - item.y) / item.height;
+                                       var inMiddle = fx > 0.2 && fx < 0.8 && fy > 0.1 && fy < 0.8;
+                                       // The icon shown in this slot may have slid here in the preview
+                                       var shown = itemGrid.shownAt(item.itemIndex);
+                                       if (itemGrid.allowFolders && inMiddle && shown !== itemGrid.dragFrom) {
+                                           itemGrid.mergeTarget = shown;   // keep the preview still while grouping
+                                           reorderDelay.stop();
+                                       } else {
+                                           itemGrid.mergeTarget = -1;
+                                           if (!itemGrid.allowFolders) {
+                                               itemGrid.liveReorder = true;
+                                               itemGrid.reorderTarget = item.itemIndex;
+                                           } else if (item.itemIndex !== itemGrid.reorderTarget
+                                                      && (item.itemIndex !== reorderDelay.slot || !reorderDelay.running)) {
+                                               // Wait a moment before making room, so the pointer can
+                                               // reach an icon's middle to group without icons sliding away
+                                               reorderDelay.slot = item.itemIndex;
+                                               reorderDelay.restart();
+                                           }
+                                       }
                                        gridView.currentIndex = item.itemIndex;
                                    } else if (kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model
                                               && !itemGrid.model.isFavorite(kicker.dragSource.favoriteId)) {
@@ -174,7 +201,9 @@ FocusScope {
 
         
         onExited: {
+            reorderDelay.stop();
             itemGrid.reorderTarget = -1;
+            itemGrid.mergeTarget = -1;
             if ("dropPlaceholderIndex" in itemGrid.model) {
                 itemGrid.model.dropPlaceholderIndex = -1;
                 gridView.currentIndex = -1;
@@ -182,6 +211,19 @@ FocusScope {
         }
 
         onDropped: {
+            // Dropped on an edge before the icons had time to make room: still reorder there
+            if (reorderDelay.running && itemGrid.mergeTarget === -1) itemGrid.reorderTarget = reorderDelay.slot;
+            reorderDelay.stop();
+            if (kicker.dragSource && kicker.dragSource.parent === gridView.contentItem && itemGrid.mergeTarget !== -1) {
+                var targetItem = gridView.itemAtIndex(itemGrid.mergeTarget);
+                if (targetItem && targetItem.favoriteId && kicker.dragSource.favoriteId) {
+                    kicker.mergeInto(targetItem, kicker.dragSource);
+                }
+                itemGrid.mergeTarget = -1;
+                itemGrid.reorderTarget = -1;
+                gridView.currentIndex = -1;
+                return;
+            }
             if (kicker.dragSource && kicker.dragSource.parent === gridView.contentItem
                     && itemGrid.reorderTarget !== -1 && itemGrid.reorderTarget !== kicker.dragSource.itemIndex) {
                 console.log("MSPDEBUG reorder " + kicker.dragSource.itemIndex + " -> " + itemGrid.reorderTarget);
@@ -196,6 +238,17 @@ FocusScope {
             if (kicker.dragSource && kicker.dragSource.parent !== gridView.contentItem && kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model) {
                 itemGrid.model.addFavorite(kicker.dragSource.favoriteId, itemGrid.model.dropPlaceholderIndex);
                 gridView.currentIndex = -1;
+            }
+        }
+
+        Timer {
+            id: reorderDelay
+            property int slot: -1
+            interval: 250
+            onTriggered: {
+                if (itemGrid.mergeTarget !== -1 || !kicker.dragSource) return;
+                itemGrid.liveReorder = true;
+                itemGrid.reorderTarget = slot;
             }
         }
 
@@ -515,7 +568,9 @@ FocusScope {
                             updatePositionProperties(mouse.x, mouse.y);
 
                             if (!dragHelper.dragging) {
-                                if (pressedItem) {
+                                if (pressedItem && pressedItem.folder) {
+                                    root.openFolder(pressedItem.favoriteId);
+                                } else if (pressedItem) {
                                     if (!itemGrid.handleTriggerManually && "trigger" in gridView.model) {
                                         gridView.model.trigger(pressedItem.itemIndex, "", null);
                                         root.toggle();

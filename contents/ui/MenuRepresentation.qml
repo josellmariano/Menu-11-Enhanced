@@ -118,6 +118,7 @@ PlasmaCore.Dialog {
         }
     }
     onVisibleChanged: {
+        if (!visible) folderPanel.anchorId = "";
         if (visible) {
             applyGlass();
             openAnimation.restart();
@@ -144,6 +145,11 @@ PlasmaCore.Dialog {
             x = pos.x;
             y = pos.y;
         }
+    }
+
+
+    function openFolder(anchorId) {
+        folderPanel.anchorId = anchorId;
     }
 
     function toggle() {
@@ -236,6 +242,14 @@ PlasmaCore.Dialog {
             NumberAnimation { target: openShift; property: "y"; from: Kirigami.Units.gridUnit / 2; to: 0; duration: 200; easing.type: Easing.OutCubic }
         }
 
+        // An open folder, shown over the menu
+        FolderPanel {
+            id: folderPanel
+            anchors.fill: parent
+            z: 100
+            onClosed: searchField.forceActiveFocus()
+        }
+
         // Our own see-through background, used when the Background slider is below Solid
         Rectangle {
             id: glassTint
@@ -314,10 +328,18 @@ PlasmaCore.Dialog {
             }
 
             onTextChanged: runnerModel.query = text
+            onActiveFocusChanged: if (activeFocus && folderPanel.isOpen) folderPanel.focusName()
             Keys.onPressed: event => {
+                if (folderPanel.isOpen && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                    folderPanel.commitName();
+                    event.accepted = true;
+                    return;
+                }
                 if (event.key === Qt.Key_Escape) {
                     event.accepted = true;
-                    if (root.searching) {
+                    if (folderPanel.isOpen) {
+                        folderPanel.close();
+                    } else if (root.searching) {
                         searchField.clear();
                     } else {
                         root.toggle();
@@ -413,6 +435,7 @@ PlasmaCore.Dialog {
                 if (!root.visible) {
                     return;
                 }
+                if (folderPanel.isOpen) { folderPanel.backspaceText(); return; }
                 focus = true;
                 text = text.slice(0, -1);
             }
@@ -421,6 +444,8 @@ PlasmaCore.Dialog {
                 if (!root.visible) {
                     return;
                 }
+                // While a folder is open, typing belongs to the folder name, never to search
+                if (folderPanel.isOpen) { folderPanel.typeText(newText); return; }
                 focus = true;
                 text = text + newText;
             }
@@ -509,6 +534,7 @@ PlasmaCore.Dialog {
                     itemColumns: 1
                     dragEnabled: true
                     dropEnabled: true
+                    allowFolders: true
                     cellWidth: parent.width / Plasmoid.configuration.numberColumns
                     cellHeight: root.cellSizeHeight
                     iconSize: root.iconSize
@@ -703,6 +729,11 @@ PlasmaCore.Dialog {
         }
 
         Keys.onPressed: event => {
+            if (folderPanel.isOpen && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                folderPanel.commitName();
+                event.accepted = true;
+                return;
+            }
             if (event.modifiers & Qt.ControlModifier || event.modifiers & Qt.ShiftModifier) {
                 searchField.focus = true;
                 return;
