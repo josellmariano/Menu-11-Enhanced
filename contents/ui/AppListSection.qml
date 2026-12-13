@@ -102,6 +102,17 @@ FocusScope {
 
     onByCategoryChanged: rebuild()
 
+    // Lifted panel behind the whole section
+    readonly property real pad: Kirigami.Units.smallSpacing * 2
+    Rectangle {
+        anchors.fill: parent
+        z: -1
+        radius: Kirigami.Units.cornerRadius * 3
+        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.045)
+        border.width: 1
+        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.07)
+    }
+
     ListModel { id: entries }
     ListModel { id: cats }
 
@@ -109,8 +120,9 @@ FocusScope {
     ListView {
         id: catList
         visible: appSection.byCategory
-        anchors { left: parent.left; top: header.bottom; bottom: parent.bottom; topMargin: Kirigami.Units.smallSpacing }
-        width: visible ? Math.round(parent.width * 0.36) : 0
+        anchors { left: parent.left; top: header.bottom; bottom: parent.bottom; topMargin: Kirigami.Units.smallSpacing
+                  leftMargin: appSection.pad; bottomMargin: appSection.pad }
+        width: visible ? Math.round((parent.width - 2 * appSection.pad) * 0.36) : 0
         clip: true
         model: cats
         boundsBehavior: Flickable.StopAtBounds
@@ -198,13 +210,16 @@ FocusScope {
     // Header: title and the A–Z / Categories switch
     RowLayout {
         id: header
-        anchors { left: parent.left; right: parent.right; top: parent.top }
+        anchors { left: parent.left; right: parent.right; top: parent.top
+                  leftMargin: appSection.pad; rightMargin: appSection.pad; topMargin: Kirigami.Units.smallSpacing }
         height: Kirigami.Units.gridUnit * 2
 
         PlasmaExtras.Heading {
-            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.7)
+            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.55)
             level: 5
-            font.letterSpacing: 0.3
+            font.letterSpacing: 1.0
+            font.capitalization: Font.AllUppercase
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
             font.weight: Font.DemiBold
             Layout.leftMargin: Kirigami.Units.smallSpacing
             text: i18n("Apps")
@@ -229,7 +244,8 @@ FocusScope {
         anchors { left: appSection.byCategory ? catList.right : parent.left; right: parent.right
                   top: header.bottom; bottom: parent.bottom
                   topMargin: Kirigami.Units.smallSpacing
-                  leftMargin: appSection.byCategory ? Kirigami.Units.smallSpacing : 0 }
+                  leftMargin: appSection.byCategory ? Kirigami.Units.smallSpacing : appSection.pad
+                  rightMargin: appSection.pad; bottomMargin: appSection.pad }
         clip: true
         focus: true
         model: entries

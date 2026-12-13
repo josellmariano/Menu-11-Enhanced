@@ -239,6 +239,21 @@ PlasmaCore.Dialog {
             NumberAnimation { target: openShift; property: "y"; from: Kirigami.Units.gridUnit / 2; to: 0; duration: 200; easing.type: Easing.OutCubic }
         }
 
+        // Soft wash of the accent color, fading down from the top of the menu
+        Rectangle {
+            id: accentGlow
+            z: -0.5
+            anchors { left: parent.left; right: parent.right; top: parent.top
+                      leftMargin: -root.margins.left; rightMargin: -root.margins.right; topMargin: -root.margins.top }
+            height: parent.height * 0.45
+            radius: Kirigami.Units.cornerRadius * 2
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16) }
+                GradientStop { position: 0.55; color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.04) }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
+
         // An open folder, shown over the menu
         FolderPanel {
             id: folderPanel
@@ -503,9 +518,11 @@ PlasmaCore.Dialog {
 
                     PlasmaExtras.Heading {
                         id: headLabelFavorites
-                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.7)
+                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.55)
                         level: 5
-                        font.letterSpacing: 0.3
+                        font.letterSpacing: 1.0
+                        font.capitalization: Font.AllUppercase
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
                         Layout.leftMargin: Kirigami.Units.smallSpacing
                         text: i18n("Pinned")
                         font.weight: Font.DemiBold
@@ -573,9 +590,11 @@ PlasmaCore.Dialog {
 
 
                     PlasmaExtras.Heading {
-                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.7)
+                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.55)
                         level: 5
-                        font.letterSpacing: 0.3
+                        font.letterSpacing: 1.0
+                        font.capitalization: Font.AllUppercase
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
                         Layout.leftMargin: Kirigami.Units.smallSpacing
                         text: i18n("Recent documents")
                         font.weight: Font.DemiBold
@@ -651,9 +670,11 @@ PlasmaCore.Dialog {
 
 
                     PlasmaExtras.Heading {
-                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.7)
+                        color: colorWithAlpha(Kirigami.Theme.textColor, 0.55)
                         level: 5
-                        font.letterSpacing: 0.3
+                        font.letterSpacing: 1.0
+                        font.capitalization: Font.AllUppercase
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
                         Layout.leftMargin: Kirigami.Units.smallSpacing
                         text: i18n("All apps")
                         font.weight: Font.DemiBold
@@ -722,6 +743,13 @@ PlasmaCore.Dialog {
             contentHeight: Kirigami.Units.gridUnit * 3
             anchors.bottom: parent.bottom
             position: PC3.ToolBar.Footer
+            // Its own rounded strip, in the same style as the Apps panel
+            background: Rectangle {
+                radius: Kirigami.Units.cornerRadius * 3
+                color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.045)
+                border.width: 1
+                border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.07)
+            }
 
             Footer {
                 anchors.fill: parent
