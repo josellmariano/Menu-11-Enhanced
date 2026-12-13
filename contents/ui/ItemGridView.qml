@@ -26,6 +26,22 @@ FocusScope {
     property bool dropEnabled: false
     // While reordering, where the dragged icon will land (moved once, on drop)
     property int reorderTarget: -1
+    // Live reorder preview: icons slide visually while dragging; the saved order changes once, on drop
+    property bool liveReorder: false
+    readonly property int gridColumns: Math.max(1, Math.floor(gridView.width / gridView.cellWidth))
+    readonly property int dragFrom: (kicker.dragSource && kicker.dragSource.parent === gridView.contentItem)
+                                    ? kicker.dragSource.itemIndex : -1
+
+    function previewIndex(i) {
+        var s = dragFrom, t = reorderTarget;
+        if (s < 0 || t < 0 || s === t) return i;
+        if (i === s) return t;
+        if (s < t && i > s && i <= t) return i - 1;
+        if (s > t && i >= t && i < s) return i + 1;
+        return i;
+    }
+    function previewDx(i) { var v = previewIndex(i); return ((v % gridColumns) - (i % gridColumns)) * gridView.cellWidth; }
+    function previewDy(i) { var v = previewIndex(i); return (Math.floor(v / gridColumns) - Math.floor(i / gridColumns)) * gridView.cellHeight; }
     property bool showLabels: true
     property int itemColumns
 
@@ -127,7 +143,8 @@ FocusScope {
                                    if (kicker.dragSource.parent === gridView.contentItem) {
                                        // Only highlight the target; moving the model on every
                                        // mouse move rewrites saved favorites and is very slow.
-                                       itemGrid.reorderTarget = (item !== kicker.dragSource) ? item.itemIndex : -1;
+                                       itemGrid.liveReorder = true;
+                                       itemGrid.reorderTarget = item.itemIndex;
                                        gridView.currentIndex = item.itemIndex;
                                    } else if (kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model
                                               && !itemGrid.model.isFavorite(kicker.dragSource.favoriteId)) {
@@ -168,6 +185,10 @@ FocusScope {
             if (kicker.dragSource && kicker.dragSource.parent === gridView.contentItem
                     && itemGrid.reorderTarget !== -1 && itemGrid.reorderTarget !== kicker.dragSource.itemIndex) {
                 console.log("MSPDEBUG reorder " + kicker.dragSource.itemIndex + " -> " + itemGrid.reorderTarget);
+                // Icons are already shown in their new spots: apply the move without animating again
+                itemGrid.liveReorder = false;
+                gridView.animationDuration = 0;
+                resetAnimationDurationTimer.restart();
                 itemGrid.model.moveRow(kicker.dragSource.itemIndex, itemGrid.reorderTarget);
                 gridView.currentIndex = itemGrid.reorderTarget;
             }
@@ -197,6 +218,13 @@ FocusScope {
                 iconSize: itemGrid.iconSize
                 showDescriptions: itemGrid.showDescriptions
                 handleTriggerManually: itemGrid.handleTriggerManually
+
+                transform: Translate {
+                    x: itemGrid.previewDx(itemIndex)
+                    y: itemGrid.previewDy(itemIndex)
+                    Behavior on x { enabled: itemGrid.liveReorder; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: itemGrid.liveReorder; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                }
             }
         }
         Component{
@@ -206,6 +234,13 @@ FocusScope {
                 itemColumns: itemGrid.itemColumns
                 iconSize: itemGrid.iconSize
                 handleTriggerManually: itemGrid.handleTriggerManually
+
+                transform: Translate {
+                    x: itemGrid.previewDx(itemIndex)
+                    y: itemGrid.previewDy(itemIndex)
+                    Behavior on x { enabled: itemGrid.liveReorder; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: itemGrid.liveReorder; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                }
             }
         }
 
