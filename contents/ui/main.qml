@@ -253,7 +253,11 @@ PlasmoidItem {
         foldersRevision++;
     }
     function saveFolders() {
-        Plasmoid.configuration.pinnedFolders = JSON.stringify(folders);
+        var json = JSON.stringify(folders);
+        // Fresh objects after every change: tiles hold on to a folder object, and a folder
+        // changed in place (renamed, app added) would look unchanged to them
+        folders = JSON.parse(json);
+        Plasmoid.configuration.pinnedFolders = json;
         foldersRevision++;
     }
     function folderFor(id) {
@@ -284,6 +288,19 @@ PlasmoidItem {
         var o = appInfo(id);
         var m = rootModel.modelForRow(2);
         if (o && m) m.trigger(o.row, "", null);
+    }
+    // The app sits inside a pinned folder (so it isn't a favorite itself)
+    function inFolder(id) {
+        foldersRevision;
+        var k = shortId(id);
+        for (var a in folders) {
+            if (folders[a].apps.some(function(x) { return shortId(x) === k; })) return true;
+        }
+        return false;
+    }
+    // Already in the pinned grid, directly or inside a folder
+    function isPinned(id) {
+        return favoriteIndexOf(id) !== -1 || inFolder(id);
     }
     function favoriteIndexOf(id) {
         var favs = globalFavorites ? globalFavorites.favorites : [];

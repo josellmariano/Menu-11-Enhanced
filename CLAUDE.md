@@ -93,6 +93,18 @@ Then, after each change:
   resolved from the pinned item's `url` (`resolveAppId`), not raw pin ids. Folder keys are pin
   ids shortened with `shortId()` (strips `applications:`).
 
+- **Folder changes not showing.** Tiles hold the folder object from `folderFor()`; a `var`
+  property given the same object again doesn't notify. `saveFolders()` re-parses `folders`
+  so every change hands out fresh objects. Keep changes going through `saveFolders()`.
+- **Reading launcher model roles from JS.** Kicker models have no role-by-name getter. The Apps
+  list uses a view-less `DelegateModel` (`appSection.appData(cat, row)`) to read `favoriteId`,
+  `url`, `description`, `actionList` and so on.
+- **Tooltip under a MouseArea.** A hover-enabled MouseArea on top of a `PlasmaCore.ToolTipArea`
+  takes the hover and the tooltip never shows. Put the MouseArea inside the ToolTipArea.
+- **Pinning from the Apps list.** A dragged list row acts as `kicker.dragSource` (it has a
+  `favoriteId`). `ItemGridView.acceptsOutsideDrag()` decides whether the pinned grid takes it
+  and opens a gap via the favorites model's `dropPlaceholderIndex`.
+
 ## Config keys added in MSP Menu (`main.xml`)
 
 `backgroundOpacity` (0 glass to 100 solid), `glowStrength` (0 to 100), `glowUseAccent`,

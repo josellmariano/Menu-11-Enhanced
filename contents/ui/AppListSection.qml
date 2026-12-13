@@ -6,10 +6,13 @@
 import QtQuick 2.15
 import QtQuick.Layouts 1.15
 import QtQuick.Controls 2.15
+import QtQml.Models
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PC3
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
+import "code/tools.js" as Tools
 
 FocusScope {
     id: appSection
@@ -51,6 +54,44 @@ FocusScope {
         }
     }
 
+    // Reads an app's named roles (favoriteId, url, actionList…) from a launcher model
+    DelegateModel { id: probe; delegate: Item {} }
+    function appData(cat, row) {
+        probe.model = sourceModel(cat);
+        var it = (row >= 0 && row < probe.items.count) ? probe.items.get(row) : null;
+        return it ? it.model : null;
+    }
+
+    // Right-click menu for an app: its own actions plus add to / remove from favorites
+    property int menuCat: -1
+    property int menuRow: -1
+    ActionMenu {
+        id: actionMenu
+        onActionClicked: (actionId, actionArgument) => {
+            var close = Tools.triggerAction(appSection.sourceModel(appSection.menuCat), appSection.menuRow,
+                                            actionId, actionArgument) === true;
+            if (close) root.toggle();
+        }
+    }
+    function openActionMenu(rowItem, cat, row, x, y) {
+        var d = appData(cat, row);
+        if (!d) return;
+        var fid = d.favoriteId !== undefined && d.favoriteId !== null ? String(d.favoriteId) : "";
+        menuCat = cat;
+        menuRow = row;
+        // Apps inside a pinned folder are managed from the folder, so no favorites entry here
+        var favModel = (fid && !kicker.inFolder(fid)) ? kicker.globalFavorites : null;
+        Tools.fillActionMenu(i18n, actionMenu, d.hasActionList ? d.actionList : [], favModel, fid);
+        actionMenu.visualParent = rowItem;
+        actionMenu.open(x, y);
+    }
+
+    // What the app is, e.g. "Manage your files" (empty if it doesn't say)
+    function descriptionFor(cat, row) {
+        var d = appData(cat, row);
+        return d && d.description ? String(d.description) : "";
+    }
+
     function letterFor(name) {
         var c = (name || "").charAt(0).toUpperCase();
         return (c.toLowerCase() !== c.toUpperCase()) ? c : "#";
@@ -88,12 +129,14 @@ FocusScope {
             if (!all) return;
             for (var i = 0; i < all.count; i++) {
                 var name = all.data(all.index(i, 0), Qt.DisplayRole);
-                entries.append({ name: String(name), group: letterFor(name), cat: allAppsRow, row: i });
+                entries.append({ name: String(name), description: descriptionFor(allAppsRow, i),
+                                 group: letterFor(name), cat: allAppsRow, row: i });
             }
         } else if (selectedCat !== -1) {
             var cm = sourceModel(selectedCat);
             for (var r = 0; cm && r < cm.count; r++) {
-                entries.append({ name: String(cm.data(cm.index(r, 0), Qt.DisplayRole)), group: "", cat: selectedCat, row: r });
+                entries.append({ name: String(cm.data(cm.index(r, 0), Qt.DisplayRole)),
+                                 description: descriptionFor(selectedCat, r), group: "", cat: selectedCat, row: r });
             }
         }
         listView.currentIndex = -1;
@@ -289,6 +332,7 @@ FocusScope {
             id: rowItem
             required property int index
             required property string name
+            required property string description
             required property int cat
             required property int row
 
@@ -323,13 +367,55 @@ FocusScope {
                 }
             }
 
-            MouseArea {
+            // Used as kicker.dragSource while this row is dragged to the pinned grid
+            property string favoriteId: ""
+
+            // On hover: the app's name and what it is
+            PlasmaCore.ToolTipArea {
                 anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: listView.currentIndex = rowItem.index
-                onExited: if (listView.currentIndex === rowItem.index) listView.currentIndex = -1
-                onClicked: appSection.launch(rowItem.cat, rowItem.row)
+                active: root.visible && !kicker.dragSource && !actionMenu.opened
+                mainText: rowItem.name
+                subText: rowItem.description
+
+                // Inside the tooltip area: a MouseArea on top of it would take the hover
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    // Dragging a row drags the app (to pin it), instead of scrolling the list
+                    preventStealing: true
+                    cursorShape: Qt.PointingHandCursor
+                    property int pressX: -1
+                    property int pressY: -1
+                    onEntered: listView.currentIndex = rowItem.index
+                    onExited: if (listView.currentIndex === rowItem.index && !actionMenu.opened) listView.currentIndex = -1
+                    onPressed: mouse => {
+                        if (mouse.button === Qt.RightButton) {
+                            listView.currentIndex = rowItem.index;
+                            appSection.openActionMenu(rowItem, rowItem.cat, rowItem.row, mouse.x, mouse.y);
+                            pressX = pressY = -1;
+                        } else {
+                            pressX = mouse.x;
+                            pressY = mouse.y;
+                        }
+                    }
+                    onPositionChanged: mouse => {
+                        if (pressX === -1 || !dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) return;
+                        pressX = pressY = -1;
+                        var d = appSection.appData(rowItem.cat, rowItem.row);
+                        if (!d || !d.favoriteId) return;
+                        rowItem.favoriteId = String(d.favoriteId);
+                        // Set before starting, so the popup knows a drag is in progress
+                        kicker.dragSource = rowItem;
+                        dragHelper.startDrag(kicker, d.url, d.decoration);
+                    }
+                    onReleased: mouse => {
+                        // pressX is cleared once a drag starts, so a drag doesn't also launch the app
+                        if (mouse.button === Qt.LeftButton && pressX !== -1 && containsMouse)
+                            appSection.launch(rowItem.cat, rowItem.row);
+                        pressX = pressY = -1;
+                    }
+                }
             }
         }
 

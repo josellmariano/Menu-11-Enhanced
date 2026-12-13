@@ -35,6 +35,13 @@ FocusScope {
     readonly property int dragFrom: (kicker.dragSource && kicker.dragSource.parent === gridView.contentItem)
                                     ? kicker.dragSource.itemIndex : -1
 
+    // An app dragged in from outside this grid (the Apps list, All apps, search) that can be pinned here
+    function acceptsOutsideDrag() {
+        var src = kicker.dragSource;
+        return !!src && src.parent !== gridView.contentItem && itemGrid.model === kicker.globalFavorites
+               && !!src.favoriteId && !kicker.isPinned(src.favoriteId);
+    }
+
     function previewIndex(i) {
         var s = dragFrom, t = reorderTarget;
         if (s < 0 || t < 0 || s === t) return i;
@@ -72,8 +79,8 @@ FocusScope {
     property bool handleTriggerManually: false
 
     onDropEnabledChanged: {
-        if (!dropEnabled && "dropPlaceHolderIndex" in model) {
-            model.dropPlaceHolderIndex = -1;
+        if (!dropEnabled && "dropPlaceholderIndex" in model) {
+            model.dropPlaceholderIndex = -1;
         }
     }
 
@@ -173,8 +180,7 @@ FocusScope {
                                            }
                                        }
                                        gridView.currentIndex = item.itemIndex;
-                                   } else if (kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model
-                                              && !itemGrid.model.isFavorite(kicker.dragSource.favoriteId)) {
+                                   } else if (itemGrid.acceptsOutsideDrag()) {
                                        var hasPlaceholder = (itemGrid.model.dropPlaceholderIndex !== -1);
 
                                        itemGrid.model.dropPlaceholderIndex = item.itemIndex;
@@ -183,9 +189,7 @@ FocusScope {
                                            gridView.currentIndex = (item.itemIndex - 1);
                                        }
                                    }
-                               } else if (kicker.dragSource.parent !== gridView.contentItem
-                                          && kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model
-                                          && !itemGrid.model.isFavorite(kicker.dragSource.favoriteId)) {
+                               } else if (itemGrid.acceptsOutsideDrag()) {
                                    var hasPlaceholder = (itemGrid.model.dropPlaceholderIndex !== -1);
 
                                    itemGrid.model.dropPlaceholderIndex = hasPlaceholder ? itemGrid.model.count - 1 : itemGrid.model.count;
@@ -194,7 +198,7 @@ FocusScope {
                                        gridView.currentIndex = (itemGrid.model.count - 1);
                                    }
                                } else {
-                                   itemGrid.model.dropPlaceholderIndex = -1;
+                                   if ("dropPlaceholderIndex" in itemGrid.model) itemGrid.model.dropPlaceholderIndex = -1;
                                    gridView.currentIndex = -1;
                                }
                            }
@@ -234,8 +238,11 @@ FocusScope {
                 gridView.currentIndex = itemGrid.reorderTarget;
             }
             itemGrid.reorderTarget = -1;
-            if (kicker.dragSource && kicker.dragSource.parent !== gridView.contentItem && kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model) {
-                itemGrid.model.addFavorite(kicker.dragSource.favoriteId, itemGrid.model.dropPlaceholderIndex);
+            if (itemGrid.acceptsOutsideDrag()) {
+                // Pin it where the gap was opened (or at the end); clear the gap first
+                var at = itemGrid.model.dropPlaceholderIndex;
+                itemGrid.model.dropPlaceholderIndex = -1;
+                itemGrid.model.addFavorite(kicker.dragSource.favoriteId, at);
                 gridView.currentIndex = -1;
             }
         }

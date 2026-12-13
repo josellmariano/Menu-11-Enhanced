@@ -148,11 +148,14 @@ Item {
     PlasmaCore.ToolTipArea {
         id: toolTip
 
-        property string text: model.display
-
+        // On hover: the app's name and what it is (folders: their name and the apps inside)
         anchors.fill: parent
-        active: root.visible && label.truncated
-        mainItem: toolTipDelegate
+        active: root.visible && !kicker.dragSource && !!model.display
+        mainText: item.folder ? item.folder.name : ("name" in model ? model.name : model.display)
+        subText: item.folder
+                 ? item.folder.apps.map(function(a) { var o = kicker.appInfo(a); return o ? o.name : ""; })
+                                   .filter(function(n) { return n; }).join(", ")
+                 : (model.description || "")
 
         onContainsMouseChanged: item.GridView.view.itemContainsMouseChanged(containsMouse)
     }
