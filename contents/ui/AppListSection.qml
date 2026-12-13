@@ -1,0 +1,324 @@
+/*
+ * MSP Menu: list of all apps under the pinned grid, A to Z or by category.
+ * Uses the launcher's root model: row 2 is "All applications" (sorted, flat),
+ * rows after it are the categories.
+ */
+import QtQuick 2.15
+import QtQuick.Layouts 1.15
+import QtQuick.Controls 2.15
+import org.kde.plasma.plasmoid
+import org.kde.plasma.components as PC3
+import org.kde.plasma.extras as PlasmaExtras
+import org.kde.kirigami as Kirigami
+
+FocusScope {
+    id: appSection
+
+    signal navigateUp()
+    signal navigateOut()
+
+    readonly property int allAppsRow: 2
+    readonly property bool byCategory: Plasmoid.configuration.appListMode === 1
+    property int selectedCat: -1   // root-model row of the category shown on the right
+
+    function activateFirst() {
+        if (byCategory && catList.count > 0) {
+            if (catList.currentIndex < 0) catList.currentIndex = 0;
+            catList.forceActiveFocus();
+            return;
+        }
+        if (listView.count > 0) {
+            listView.currentIndex = 0;
+            listView.positionViewAtBeginning();
+            listView.forceActiveFocus();
+        }
+    }
+
+    function sourceModel(cat) {
+        return rootModel.modelForRow(cat);
+    }
+
+    function iconFor(cat, row) {
+        var m = sourceModel(cat);
+        return m ? m.data(m.index(row, 0), Qt.DecorationRole) : "";
+    }
+
+    function launch(cat, row) {
+        var m = sourceModel(cat);
+        if (m && "trigger" in m) {
+            m.trigger(row, "", null);
+            root.toggle();
+        }
+    }
+
+    function letterFor(name) {
+        var c = (name || "").charAt(0).toUpperCase();
+        return (c.toLowerCase() !== c.toUpperCase()) ? c : "#";
+    }
+
+    function rebuildCategories() {
+        cats.clear();
+        for (var c = allAppsRow + 1; c < rootModel.count; c++) {
+            var cm = sourceModel(c);
+            if (!cm || cm.count === 0) continue;
+            cats.append({ name: String(rootModel.data(rootModel.index(c, 0), Qt.DisplayRole)), cat: c });
+        }
+    }
+
+    function selectCategory(c) {
+        selectedCat = c;
+        rebuildApps();
+    }
+
+    function rebuild() {
+        if (byCategory) {
+            rebuildCategories();
+            var stillThere = false;
+            for (var i = 0; i < cats.count; i++) if (cats.get(i).cat === selectedCat) stillThere = true;
+            if (!stillThere) selectedCat = cats.count > 0 ? cats.get(0).cat : -1;
+            for (var j = 0; j < cats.count; j++) if (cats.get(j).cat === selectedCat) catList.currentIndex = j;
+        }
+        rebuildApps();
+    }
+
+    function rebuildApps() {
+        entries.clear();
+        if (!byCategory) {
+            var all = sourceModel(allAppsRow);
+            if (!all) return;
+            for (var i = 0; i < all.count; i++) {
+                var name = all.data(all.index(i, 0), Qt.DisplayRole);
+                entries.append({ name: String(name), group: letterFor(name), cat: allAppsRow, row: i });
+            }
+        } else if (selectedCat !== -1) {
+            var cm = sourceModel(selectedCat);
+            for (var r = 0; cm && r < cm.count; r++) {
+                entries.append({ name: String(cm.data(cm.index(r, 0), Qt.DisplayRole)), group: "", cat: selectedCat, row: r });
+            }
+        }
+        listView.currentIndex = -1;
+        listView.positionViewAtBeginning();
+    }
+
+    onByCategoryChanged: rebuild()
+
+    ListModel { id: entries }
+    ListModel { id: cats }
+
+    // Categories pane (left), shown in Categories mode
+    ListView {
+        id: catList
+        visible: appSection.byCategory
+        anchors { left: parent.left; top: header.bottom; bottom: parent.bottom; topMargin: Kirigami.Units.smallSpacing }
+        width: visible ? Math.round(parent.width * 0.36) : 0
+        clip: true
+        model: cats
+        boundsBehavior: Flickable.StopAtBounds
+        highlightMoveDuration: 0
+        PC3.ScrollBar.vertical: PC3.ScrollBar { }
+
+        delegate: Item {
+            id: catItem
+            required property int index
+            required property string name
+            required property int cat
+            width: ListView.view.width - Kirigami.Units.smallSpacing
+            height: Kirigami.Units.gridUnit * 2
+            readonly property bool selected: appSection.selectedCat === catItem.cat
+            property bool hovered: false
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Kirigami.Units.cornerRadius * 2
+                color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b,
+                               catItem.selected ? 0.22 : (catItem.hovered || (catList.activeFocus && catItem.ListView.isCurrentItem) ? 0.10 : 0))
+                Behavior on color { ColorAnimation { duration: 90 } }
+            }
+            // Accent bar marking the open category
+            Rectangle {
+                width: 3
+                height: parent.height * 0.5
+                radius: width / 2
+                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                color: Kirigami.Theme.highlightColor
+                visible: catItem.selected
+            }
+            RowLayout {
+                anchors { fill: parent; leftMargin: Kirigami.Units.smallSpacing * 2; rightMargin: Kirigami.Units.smallSpacing }
+                spacing: Kirigami.Units.mediumSpacing
+                Kirigami.Icon {
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                    source: rootModel.data(rootModel.index(catItem.cat, 0), Qt.DecorationRole)
+                }
+                PC3.Label {
+                    Layout.fillWidth: true
+                    text: catItem.name
+                    elide: Text.ElideRight
+                    font.weight: catItem.selected ? Font.DemiBold : Font.Normal
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onEntered: catItem.hovered = true
+                onExited: catItem.hovered = false
+                onClicked: {
+                    catList.currentIndex = catItem.index;
+                    appSection.selectCategory(catItem.cat);
+                }
+            }
+        }
+
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Right) {
+                var c = cats.get(currentIndex);
+                if (c) appSection.selectCategory(c.cat);
+                if (event.key === Qt.Key_Right || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    listView.currentIndex = 0;
+                    listView.forceActiveFocus();
+                }
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Down && currentIndex < count - 1) {
+                currentIndex++;
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Up) {
+                if (currentIndex > 0) currentIndex--;
+                else appSection.navigateUp();
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Tab) {
+                appSection.navigateOut();
+                event.accepted = true;
+            }
+        }
+    }
+
+    // Header: title and the A–Z / Categories switch
+    RowLayout {
+        id: header
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        height: Kirigami.Units.gridUnit * 2
+
+        PlasmaExtras.Heading {
+            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.7)
+            level: 5
+            font.letterSpacing: 0.3
+            font.weight: Font.DemiBold
+            Layout.leftMargin: Kirigami.Units.smallSpacing
+            text: i18n("Apps")
+        }
+
+        Item { Layout.fillWidth: true }
+
+        PC3.ToolButton {
+            text: i18n("A–Z")
+            checked: !appSection.byCategory
+            onClicked: Plasmoid.configuration.appListMode = 0
+        }
+        PC3.ToolButton {
+            text: i18n("Categories")
+            checked: appSection.byCategory
+            onClicked: Plasmoid.configuration.appListMode = 1
+        }
+    }
+
+    ListView {
+        id: listView
+        anchors { left: appSection.byCategory ? catList.right : parent.left; right: parent.right
+                  top: header.bottom; bottom: parent.bottom
+                  topMargin: Kirigami.Units.smallSpacing
+                  leftMargin: appSection.byCategory ? Kirigami.Units.smallSpacing : 0 }
+        clip: true
+        focus: true
+        model: entries
+        currentIndex: -1
+        boundsBehavior: Flickable.StopAtBounds
+        highlightMoveDuration: 0
+        keyNavigationWraps: false
+
+        PC3.ScrollBar.vertical: PC3.ScrollBar { }
+
+        section.property: appSection.byCategory ? "" : "group"
+        section.criteria: ViewSection.FullString
+        section.delegate: PC3.Label {
+            required property string section
+            width: ListView.view.width
+            topPadding: Kirigami.Units.mediumSpacing
+            bottomPadding: Kirigami.Units.smallSpacing
+            leftPadding: Kirigami.Units.smallSpacing * 2
+            text: section
+            font.weight: Font.DemiBold
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+            color: Kirigami.Theme.highlightColor
+        }
+
+        delegate: Item {
+            id: rowItem
+            required property int index
+            required property string name
+            required property int cat
+            required property int row
+
+            width: ListView.view.width - Kirigami.Units.smallSpacing
+            height: Kirigami.Units.gridUnit * 2
+
+            readonly property bool active: ListView.isCurrentItem
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Kirigami.Units.cornerRadius * 2
+                color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
+                border.width: 1
+                border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.35)
+                opacity: rowItem.active ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 90 } }
+            }
+
+            RowLayout {
+                anchors { fill: parent; leftMargin: Kirigami.Units.smallSpacing * 2; rightMargin: Kirigami.Units.smallSpacing * 2 }
+                spacing: Kirigami.Units.mediumSpacing
+                Kirigami.Icon {
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                    source: appSection.iconFor(rowItem.cat, rowItem.row)
+                }
+                PC3.Label {
+                    Layout.fillWidth: true
+                    text: rowItem.name
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onEntered: listView.currentIndex = rowItem.index
+                onExited: if (listView.currentIndex === rowItem.index) listView.currentIndex = -1
+                onClicked: appSection.launch(rowItem.cat, rowItem.row)
+            }
+        }
+
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                var e = entries.get(currentIndex);
+                if (e) appSection.launch(e.cat, e.row);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Left && appSection.byCategory) {
+                currentIndex = -1;
+                catList.forceActiveFocus();
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Up && currentIndex <= 0) {
+                currentIndex = -1;
+                appSection.navigateUp();
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Tab) {
+                currentIndex = -1;
+                appSection.navigateOut();
+                event.accepted = true;
+            }
+        }
+    }
+}

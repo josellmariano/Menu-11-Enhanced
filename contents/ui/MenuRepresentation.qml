@@ -501,13 +501,7 @@ PlasmaCore.Dialog {
                 ItemGridView {
                     id: globalFavoritesGrid
                     width: parent.width
-                    height: {
-                        if (Plasmoid.configuration.showRecentDocuments) {
-                            return root.cellSizeHeight * Plasmoid.configuration.numberRows;
-                        } else {
-                            return view.height - topRow.height - Kirigami.Units.largeSpacing - Kirigami.Units.gridUnit;
-                        }
-                    }
+                    height: root.cellSizeHeight * Plasmoid.configuration.numberRows
                     itemColumns: 1
                     dragEnabled: true
                     dropEnabled: true
@@ -520,9 +514,7 @@ PlasmaCore.Dialog {
                     }
                     onKeyNavDown: {
                         globalFavoritesGrid.focus = false;
-                        if (Plasmoid.configuration.showRecentDocuments) {
-                            documentsGrid.tryActivate(0, 0);
-                        }
+                        appList.activateFirst();
                     }
                     Keys.onPressed: event => {
                         if (event.key === Qt.Key_Tab) {
@@ -533,8 +525,17 @@ PlasmaCore.Dialog {
                     }
                 }
 
+                // Apps under the pinned grid (replaces Recent documents)
+                AppListSection {
+                    id: appList
+                    width: parent.width
+                    height: view.height - topRow.height - globalFavoritesGrid.height - 2 * parent.spacing
+                    onNavigateUp: globalFavoritesGrid.tryActivate(0, 0)
+                    onNavigateOut: searchField.focus = true
+                }
+
                 RowLayout {
-                    visible: Plasmoid.configuration.showRecentDocuments
+                    visible: false // Recent documents: replaced by the app list
                     width: parent.width
                     height: butttonActionAllApps.implicitHeight
 
@@ -571,10 +572,10 @@ PlasmaCore.Dialog {
                 }
 
                 ItemGridView {
-                    visible: Plasmoid.configuration.showRecentDocuments
+                    visible: false // replaced by the app list
                     id: documentsGrid
                     width: parent.width
-                    height: cellHeight * 3
+                    height: 0
                     itemColumns: 2
                     dragEnabled: true
                     dropEnabled: true
@@ -730,6 +731,7 @@ PlasmaCore.Dialog {
         globalFavoritesGrid.model = globalFavorites;
         allAppsGrid.model = rootModel.modelForRow(2);
         documentsGrid.model = rootModel.modelForRow(1);
+        appList.rebuild();
     }
 
     Component.onCompleted: {

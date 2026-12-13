@@ -99,6 +99,10 @@
         <label>Show application descriptions</label>
         <default>true</default>
       </entry>
+      <entry name="appListMode" type="Int">
+        <label>App list under pinned apps: 0 = A to Z, 1 = categories</label>
+        <default>0</default>
+      </entry>
       <entry name="backgroundOpacity" type="Int">
         <label>Background opacity, 0 (glass) to 100 (solid)</label>
         <default>100</default>
