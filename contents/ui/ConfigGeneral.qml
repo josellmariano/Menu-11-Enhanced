@@ -38,6 +38,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.ksvg as KSvg
 import org.kde.plasma.plasmoid
 import org.kde.kcmutils as KCM
+import org.kde.kquickcontrols as KQuickControls
 
 
 
@@ -59,6 +60,9 @@ KCM.SimpleKCM {
     property alias cfg_showRecentDocuments: showRecentDocuments.checked
     property alias cfg_showDescriptions: showDescriptions.checked
     property alias cfg_backgroundOpacity: backgroundOpacity.value
+    property alias cfg_glowStrength: glowStrength.value
+    property alias cfg_glowUseAccent: glowUseAccent.checked
+    property alias cfg_glowColor: glowColorButton.color
 
     Kirigami.FormLayout {
         anchors.left: parent.left
@@ -205,6 +209,33 @@ KCM.SimpleKCM {
                 stepSize: 5
             }
             Label { text: i18n("Solid") }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Color glow:")
+            Layout.fillWidth: true
+            Label { text: i18n("Off") }
+            Slider {
+                id: glowStrength
+                Layout.fillWidth: true
+                from: 0
+                to: 100
+                stepSize: 5
+            }
+            Label { text: i18n("Strong") }
+        }
+
+        RowLayout {
+            enabled: glowStrength.value > 0
+            CheckBox {
+                id: glowUseAccent
+                text: i18n("Use accent color")
+            }
+            KQuickControls.ColorButton {
+                id: glowColorButton
+                enabled: !glowUseAccent.checked
+                dialogTitle: i18n("Glow color")
+            }
         }
 
         ComboBox {

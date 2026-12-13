@@ -107,6 +107,20 @@
         <label>App list under pinned apps: 0 = A to Z, 1 = categories</label>
         <default>0</default>
       </entry>
+      <entry name="glowStrength" type="Int">
+        <label>Strength of the color glow at the top of the menu, 0 (off) to 100</label>
+        <default>50</default>
+        <min>0</min>
+        <max>100</max>
+      </entry>
+      <entry name="glowUseAccent" type="Bool">
+        <label>Use the system accent color for the glow</label>
+        <default>true</default>
+      </entry>
+      <entry name="glowColor" type="Color">
+        <label>Custom glow color</label>
+        <default>#d97757</default>
+      </entry>
       <entry name="backgroundOpacity" type="Int">
         <label>Background opacity, 0 (glass) to 100 (solid)</label>
         <default>100</default>

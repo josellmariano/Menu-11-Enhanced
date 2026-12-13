@@ -247,9 +247,14 @@ PlasmaCore.Dialog {
                       leftMargin: -root.margins.left; rightMargin: -root.margins.right; topMargin: -root.margins.top }
             height: parent.height * 0.45
             radius: Kirigami.Units.cornerRadius * 2
+            visible: Plasmoid.configuration.glowStrength > 0
+            // Color and strength come from the settings ("Color glow")
+            readonly property color glowColor: Plasmoid.configuration.glowUseAccent ? Kirigami.Theme.highlightColor
+                                                                                    : Plasmoid.configuration.glowColor
+            readonly property real strength: Plasmoid.configuration.glowStrength / 100
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16) }
-                GradientStop { position: 0.55; color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.04) }
+                GradientStop { position: 0.0; color: Qt.rgba(accentGlow.glowColor.r, accentGlow.glowColor.g, accentGlow.glowColor.b, 0.6 * accentGlow.strength) }
+                GradientStop { position: 0.5; color: Qt.rgba(accentGlow.glowColor.r, accentGlow.glowColor.g, accentGlow.glowColor.b, 0.15 * accentGlow.strength) }
                 GradientStop { position: 1.0; color: "transparent" }
             }
         }
