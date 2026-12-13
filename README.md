@@ -1,3 +1,19 @@
+# MSP Menu
+
+A personal fork of [Menu 11 Enhanced](https://github.com/kurojs/Menu-11-Enhanced) with fixes for Plasma 6.6 and new features. Installs as its own widget (ID `msp.menu`), side by side with the original.
+
+## Install from source
+
+```bash
+git clone https://github.com/josellmariano/Menu-11-Enhanced.git
+cd Menu-11-Enhanced
+kpackagetool6 --type=Plasma/Applet --install .   # or --upgrade . after changes
+```
+
+---
+
+*Original README follows.*
+
 # Menu 11 Enhanced
 
 A modern, configurable application launcher for KDE Plasma 6 with a grid-based layout.
@@ -122,6 +138,7 @@ Right-click the launcher button and select "Configure Menu 11 Enhanced" to acces
 - Original: [adhec/OnzeMenuKDE](https://github.com/adhec/OnzeMenuKDE)
 - Fork: [Eisteed/menu-11-next](https://github.com/Eisteed/menu-11-next)
 - Enhanced Version: kurojs
+- MSP Menu: josellmariano
 
 ## License
 
