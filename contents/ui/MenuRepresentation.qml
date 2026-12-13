@@ -44,7 +44,9 @@ PlasmaCore.Dialog {
         else
             return Plasmoid.location;
     }
-    hideOnWindowDeactivate: true
+    // Stay open while dragging: starting a drag can deactivate the popup on Wayland,
+    // and hiding it mid-drag leaves the drag stuck.
+    hideOnWindowDeactivate: !kicker.dragSource
 
     // Ensure minimum dimensions to prevent empty dialog error
     width: rootItem.menuWidth

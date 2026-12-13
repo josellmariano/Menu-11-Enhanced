@@ -234,6 +234,7 @@ PlasmoidItem {
     }
 
     function resetDragSource() {
+        console.log("MSPDEBUG drag ended");
         dragSource = null;
     }
 

@@ -24,6 +24,8 @@ FocusScope {
 
     property bool dragEnabled: true
     property bool dropEnabled: false
+    // While reordering, where the dragged icon will land (moved once, on drop)
+    property int reorderTarget: -1
     property bool showLabels: true
     property int itemColumns
 
@@ -123,9 +125,10 @@ FocusScope {
 
                                if (item) {
                                    if (kicker.dragSource.parent === gridView.contentItem) {
-                                       if (item !== kicker.dragSource) {
-                                           item.GridView.view.model.moveRow(kicker.dragSource.itemIndex, item.itemIndex);
-                                       }
+                                       // Only highlight the target; moving the model on every
+                                       // mouse move rewrites saved favorites and is very slow.
+                                       itemGrid.reorderTarget = (item !== kicker.dragSource) ? item.itemIndex : -1;
+                                       gridView.currentIndex = item.itemIndex;
                                    } else if (kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model
                                               && !itemGrid.model.isFavorite(kicker.dragSource.favoriteId)) {
                                        var hasPlaceholder = (itemGrid.model.dropPlaceholderIndex !== -1);
@@ -154,6 +157,7 @@ FocusScope {
 
         
         onExited: {
+            itemGrid.reorderTarget = -1;
             if ("dropPlaceholderIndex" in itemGrid.model) {
                 itemGrid.model.dropPlaceholderIndex = -1;
                 gridView.currentIndex = -1;
@@ -161,6 +165,13 @@ FocusScope {
         }
 
         onDropped: {
+            if (kicker.dragSource && kicker.dragSource.parent === gridView.contentItem
+                    && itemGrid.reorderTarget !== -1 && itemGrid.reorderTarget !== kicker.dragSource.itemIndex) {
+                console.log("MSPDEBUG reorder " + kicker.dragSource.itemIndex + " -> " + itemGrid.reorderTarget);
+                itemGrid.model.moveRow(kicker.dragSource.itemIndex, itemGrid.reorderTarget);
+                gridView.currentIndex = itemGrid.reorderTarget;
+            }
+            itemGrid.reorderTarget = -1;
             if (kicker.dragSource && kicker.dragSource.parent !== gridView.contentItem && kicker.dragSource.GridView.view.model.favoritesModel === itemGrid.model) {
                 itemGrid.model.addFavorite(kicker.dragSource.favoriteId, itemGrid.model.dropPlaceholderIndex);
                 gridView.currentIndex = -1;
@@ -451,15 +462,15 @@ FocusScope {
 
                                    if (gridView.currentIndex !== -1) {
                                        if (itemGrid.dragEnabled && pressX !== -1 && dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
+                                           // Set before starting, so the popup knows a drag is in progress
+                                           kicker.dragSource = item;
+                                           console.log("MSPDEBUG drag start index=" + item.itemIndex + " url=" + item.url);
                                            if ("pluginName" in item.m) {
                                                dragHelper.startDrag(kicker, item.url, item.icon,
                                                                     "text/x-plasmoidservicename", item.m.pluginName);
                                            } else {
-                                               // console.log(kicker, item.url, item.icon);
-                                               // dragHelper.startDrag(kicker, item.url, item.icon);
-                                               dragHelper.startDrag(kicker,item.url);
+                                               dragHelper.startDrag(kicker, item.url, item.icon);
                                            }
-                                           kicker.dragSource = item;
                                            pressX = -1;
                                            pressY = -1;
                                        }
