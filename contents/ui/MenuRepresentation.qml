@@ -501,7 +501,11 @@ PlasmaCore.Dialog {
                 ItemGridView {
                     id: globalFavoritesGrid
                     width: parent.width
-                    height: root.cellSizeHeight * Plasmoid.configuration.numberRows
+                    // Only as many rows as there are pinned apps (at most the "Number of rows" setting),
+                    // so the app list below gets the rest of the space
+                    height: root.cellSizeHeight * Math.max(1, Math.min(Plasmoid.configuration.numberRows,
+                                                                       Math.ceil(count / Plasmoid.configuration.numberColumns)))
+                    Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                     itemColumns: 1
                     dragEnabled: true
                     dropEnabled: true
