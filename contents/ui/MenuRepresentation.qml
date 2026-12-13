@@ -48,7 +48,9 @@ PlasmaCore.Dialog {
             var k = kids[i];
             if (k === rootItem) continue;
             if (rootItem.parent === k) continue; // never fade the menu itself
-            k.opacity = backgroundOpacity;
+            // Theme frame shades its border and middle differently, which reads as a thick
+            // border. Hide it (KWin's blur and shadow stay) and draw one even tint instead.
+            k.opacity = backgroundOpacity < 1 ? 0 : 1;
             found = true;
         }
         themeBackgroundFound = found;
@@ -56,14 +58,9 @@ PlasmaCore.Dialog {
     onBackgroundOpacityChanged: applyGlass()
     objectName: "popupWindow"
     flags: Qt.WindowStaysOnTopHint
-    location: {
-        if (Plasmoid.configuration.displayPosition === 1)
-            return PlasmaCore.Types.Floating;
-        else if (Plasmoid.configuration.displayPosition === 2)
-            return PlasmaCore.Types.BottomEdge;
-        else
-            return Plasmoid.location;
-    }
+    // Always floating, so all four corners are rounded (popups attached to a panel square off
+    // that side). Where it appears on screen is worked out separately, in popupPosition().
+    location: PlasmaCore.Types.Floating
     // Stay open while dragging: starting a drag can deactivate the popup on Wayland,
     // and hiding it mid-drag leaves the drag stuck.
     hideOnWindowDeactivate: !kicker.dragSource
@@ -148,8 +145,8 @@ PlasmaCore.Dialog {
     }
 
 
-    function openFolder(anchorId) {
-        folderPanel.anchorId = anchorId;
+    function openFolder(anchorId, tile) {
+        folderPanel.openFrom(anchorId, tile);
     }
 
     function toggle() {
@@ -170,7 +167,7 @@ PlasmaCore.Dialog {
         var screenGeom = kicker.screenGeometry;
         var screen = Qt.rect(screenAvail.x + screenGeom.x, screenAvail.y + screenGeom.y, screenAvail.width, screenAvail.height);
 
-        var offset = Kirigami.Units.smallSpacing;
+        var offset = Kirigami.Units.largeSpacing; // small gap from the panel and screen edges
 
         // Fall back to bottom-left of screen area when the applet is on the desktop or floating.
         var x = offset;
@@ -254,9 +251,14 @@ PlasmaCore.Dialog {
         Rectangle {
             id: glassTint
             z: -1
-            visible: root.customBackground
+            visible: root.backgroundOpacity < 1
             anchors.fill: parent
-            radius: Kirigami.Units.cornerRadius * 3
+            // Reach under the popup frame's margins so the tint covers the whole popup
+            anchors.leftMargin: -root.margins.left
+            anchors.rightMargin: -root.margins.right
+            anchors.topMargin: -root.margins.top
+            anchors.bottomMargin: -root.margins.bottom
+            radius: Kirigami.Units.cornerRadius * 2
             color: root.colorWithAlpha(Kirigami.Theme.backgroundColor, root.backgroundOpacity)
             border.width: 1
             border.color: root.colorWithAlpha(Kirigami.Theme.textColor, 0.12)

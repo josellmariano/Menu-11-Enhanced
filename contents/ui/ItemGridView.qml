@@ -569,7 +569,7 @@ FocusScope {
 
                             if (!dragHelper.dragging) {
                                 if (pressedItem && pressedItem.folder) {
-                                    root.openFolder(pressedItem.favoriteId);
+                                    root.openFolder(pressedItem.favoriteId, pressedItem);
                                 } else if (pressedItem) {
                                     if (!itemGrid.handleTriggerManually && "trigger" in gridView.model) {
                                         gridView.model.trigger(pressedItem.itemIndex, "", null);

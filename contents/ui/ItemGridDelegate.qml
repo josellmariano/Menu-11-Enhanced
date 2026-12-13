@@ -163,7 +163,7 @@ Item {
                             openActionMenu(item);
                         } else if ((event.key === Qt.Key_Enter || event.key === Qt.Key_Return) && item.folder) {
                             event.accepted = true;
-                            root.openFolder(favoriteId);
+                            root.openFolder(favoriteId, item);
                         } else if ((event.key === Qt.Key_Enter || event.key === Qt.Key_Return)) {
                             event.accepted = true;
 

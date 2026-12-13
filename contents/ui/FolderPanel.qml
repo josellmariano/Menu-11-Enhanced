@@ -17,6 +17,24 @@ Item {
 
     signal closed()
 
+    // Where the folder tile is (panel coordinates); the card opens next to it and grows from it
+    property point origin: Qt.point(width / 2, height / 2)
+    property real tileBottom: height / 2
+    property real tileTop: height / 2
+
+    function openFrom(id, tile) {
+        if (tile) {
+            var c = tile.mapToItem(panel, tile.width / 2, tile.height / 2);
+            origin = Qt.point(c.x, c.y);
+            tileTop = tile.mapToItem(panel, 0, 0).y;
+            tileBottom = tile.mapToItem(panel, 0, tile.height).y;
+        } else {
+            origin = Qt.point(width / 2, height / 2);
+            tileTop = tileBottom = height / 2;
+        }
+        anchorId = id;
+    }
+
     // Typing that reached the menu while the folder is open goes into the name
     function focusName() { nameField.forceActiveFocus(); }
     function typeText(t) {
@@ -68,13 +86,25 @@ Item {
         width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, appsGrid.cellWidth * 4 + Kirigami.Units.gridUnit * 2)
         height: Math.min(parent.height - Kirigami.Units.gridUnit * 4,
                          nameField.height + appsGrid.contentHeight + Kirigami.Units.gridUnit * 3)
-        anchors.centerIn: parent
+        // Centered on the folder tile, just below it (or above if there's no room), kept inside the menu
+        readonly property real edge: Kirigami.Units.gridUnit
+        x: Math.max(edge, Math.min(panel.width - width - edge, panel.origin.x - width / 2))
+        y: (panel.tileBottom + Kirigami.Units.smallSpacing + height <= panel.height - edge)
+           ? panel.tileBottom + Kirigami.Units.smallSpacing
+           : Math.max(edge, panel.tileTop - Kirigami.Units.smallSpacing - height)
         radius: Kirigami.Units.cornerRadius * 3
         color: Kirigami.Theme.backgroundColor
         border.width: 1
         border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
-        scale: panel.isOpen ? 1 : 0.94
-        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        // Grow out of the folder tile
+        transform: Scale {
+            origin.x: panel.origin.x - card.x
+            origin.y: panel.origin.y - card.y
+            xScale: panel.isOpen ? 1 : 0.4
+            yScale: panel.isOpen ? 1 : 0.4
+            Behavior on xScale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on yScale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        }
 
         // Swallow clicks and hover so they don't reach the menu underneath
         MouseArea { anchors.fill: parent; hoverEnabled: true }
