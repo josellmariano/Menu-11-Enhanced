@@ -5,6 +5,7 @@
 import QtQuick 2.15
 import QtQuick.Layouts 1.15
 import QtQuick.Controls 2.15
+import QtQuick.Effects
 import org.kde.plasma.components as PC3
 import org.kde.kirigami as Kirigami
 
@@ -53,7 +54,6 @@ Item {
         kicker.renameFolder(anchorId, nameField.text);
         nameField.deselect();
         card.forceActiveFocus();   // leave the name field, but keep focus inside the folder
-        console.log("MSPDEBUG folder renamed to " + nameField.text);
     }
 
     function close() {
@@ -73,7 +73,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Kirigami.Units.cornerRadius * 3
-        color: Qt.rgba(0, 0, 0, 0.35)
+        color: Qt.rgba(0, 0, 0, 0.22)
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true   // block hover too, or the grid underneath grabs keyboard focus
@@ -83,19 +83,32 @@ Item {
 
     Rectangle {
         id: card
-        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, appsGrid.cellWidth * 4 + Kirigami.Units.gridUnit * 2)
+        // As wide as its apps need (2 to 4 per row), never wider than the menu allows
+        readonly property int columns: Math.max(2, Math.min(4, appsGrid.count))
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4,
+                        Math.max(appsGrid.cellWidth * columns, Kirigami.Units.gridUnit * 14) + Kirigami.Units.gridUnit * 2)
         height: Math.min(parent.height - Kirigami.Units.gridUnit * 4,
-                         nameField.height + appsGrid.contentHeight + Kirigami.Units.gridUnit * 3)
+                         nameField.height + appsGrid.contentHeight + Kirigami.Units.gridUnit * 2 + Kirigami.Units.largeSpacing)
         // Centered on the folder tile, just below it (or above if there's no room), kept inside the menu
         readonly property real edge: Kirigami.Units.gridUnit
         x: Math.max(edge, Math.min(panel.width - width - edge, panel.origin.x - width / 2))
         y: (panel.tileBottom + Kirigami.Units.smallSpacing + height <= panel.height - edge)
            ? panel.tileBottom + Kirigami.Units.smallSpacing
            : Math.max(edge, panel.tileTop - Kirigami.Units.smallSpacing - height)
-        radius: Kirigami.Units.cornerRadius * 3
-        color: Kirigami.Theme.backgroundColor
+        radius: Kirigami.Units.cornerRadius * 4
+        // Slightly lifted from the menu's own color, with a soft shadow, so it floats above it
+        color: Qt.tint(Kirigami.Theme.backgroundColor,
+                       Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.05))
         border.width: 1
-        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
+        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.10)
+        layer.enabled: panel.visible
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Qt.rgba(0, 0, 0, 0.45)
+            shadowBlur: 1.0
+            shadowVerticalOffset: Kirigami.Units.smallSpacing * 2
+            autoPaddingEnabled: true
+        }
         // Grow out of the folder tile
         transform: Scale {
             origin.x: panel.origin.x - card.x
@@ -121,17 +134,27 @@ Item {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     font.weight: Font.DemiBold
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
+                    hoverEnabled: true
                     text: panel.folder ? panel.folder.name : ""
                     placeholderText: i18n("Folder name")
                     // Keep the selection if focus briefly moves away, so typing replaces it
                     persistentSelection: true
+                    // Looks like a title; a soft background appears when hovering or editing
                     background: Rectangle {
-                        radius: height / 2
-                        color: nameField.activeFocus
-                               ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
-                               : "transparent"
-                        border.width: nameField.activeFocus ? 2 : 0
-                        border.color: Kirigami.Theme.highlightColor
+                        radius: Kirigami.Units.cornerRadius * 2
+                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b,
+                                       nameField.activeFocus ? 0.08 : (nameField.hovered ? 0.05 : 0))
+                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom
+                                      leftMargin: parent.radius; rightMargin: parent.radius }
+                            height: 2
+                            radius: 1
+                            color: Kirigami.Theme.highlightColor
+                            opacity: nameField.activeFocus ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 100 } }
+                        }
                     }
                     onAccepted: panel.commitName()
                     onEditingFinished: kicker.renameFolder(panel.anchorId, text)
@@ -139,6 +162,10 @@ Item {
                 }
                 PC3.ToolButton {
                     icon.name: "object-ungroup"
+                    icon.width: Kirigami.Units.iconSizes.small
+                    icon.height: Kirigami.Units.iconSizes.small
+                    opacity: hovered ? 1 : 0.55
+                    Behavior on opacity { NumberAnimation { duration: 100 } }
                     display: AbstractButton.IconOnly
                     text: i18n("Ungroup")
                     PC3.ToolTip.text: i18n("Put all apps back in the pinned grid")
@@ -150,7 +177,9 @@ Item {
 
             GridView {
                 id: appsGrid
-                Layout.fillWidth: true
+                // Centered block of apps, as wide as its columns
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: cellWidth * Math.max(1, Math.min(Math.floor((card.width - Kirigami.Units.gridUnit * 2) / cellWidth), count))
                 Layout.fillHeight: true
                 clip: true
                 interactive: contentHeight > height

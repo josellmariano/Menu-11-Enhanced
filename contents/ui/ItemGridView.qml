@@ -226,7 +226,6 @@ FocusScope {
             }
             if (kicker.dragSource && kicker.dragSource.parent === gridView.contentItem
                     && itemGrid.reorderTarget !== -1 && itemGrid.reorderTarget !== kicker.dragSource.itemIndex) {
-                console.log("MSPDEBUG reorder " + kicker.dragSource.itemIndex + " -> " + itemGrid.reorderTarget);
                 // Icons are already shown in their new spots: apply the move without animating again
                 itemGrid.liveReorder = false;
                 gridView.animationDuration = 0;
@@ -593,7 +592,6 @@ FocusScope {
                                        if (itemGrid.dragEnabled && pressX !== -1 && dragHelper.isDrag(pressX, pressY, mouse.x, mouse.y)) {
                                            // Set before starting, so the popup knows a drag is in progress
                                            kicker.dragSource = item;
-                                           console.log("MSPDEBUG drag start index=" + item.itemIndex + " url=" + item.url);
                                            if ("pluginName" in item.m) {
                                                dragHelper.startDrag(kicker, item.url, item.icon,
                                                                     "text/x-plasmoidservicename", item.m.pluginName);

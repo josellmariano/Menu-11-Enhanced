@@ -304,7 +304,6 @@ PlasmoidItem {
         }
         incoming.forEach(function(a) { if (target.apps.indexOf(a) === -1) target.apps.push(a); });
         if (dragged) delete folders[draggedKey];
-        console.log("MSPDEBUG folder merge " + draggedKey + " -> " + targetKey + " now " + JSON.stringify(target.apps));
         globalFavorites.removeFavorite(draggedItem.favoriteId);
         saveFolders();
     }
@@ -376,7 +375,6 @@ PlasmoidItem {
     }
 
     function resetDragSource() {
-        console.log("MSPDEBUG drag ended");
         dragSource = null;
     }
 
